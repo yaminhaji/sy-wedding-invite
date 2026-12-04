@@ -5,6 +5,7 @@ import { formatDate, formatTime, formatTimeRange } from "./dates";
 export const MERGE_TAGS = [
   { tag: "{date}", label: "Date", example: "8 December 2026" },
   { tag: "{time}", label: "Start time", example: "6:00 PM" },
+  { tag: "{nikaahTime}", label: "Nikaah time", example: "6:30 PM" },
   { tag: "{endTime}", label: "End time", example: "8:00 PM" },
   { tag: "{timeRange}", label: "Time range", example: "6:00 – 8:00 PM" },
   { tag: "{arriveTime}", label: "Arrive by (30 min before)", example: "5:30 PM" },
@@ -18,6 +19,7 @@ export function makeFill(ev: InviteEvent | undefined, timeZone: string) {
     ? {
         date: formatDate(ev.start, timeZone),
         time: formatTime(ev.start, timeZone),
+        nikaahTime: formatTime(ev.nikaahStart, timeZone),
         endTime: formatTime(new Date(new Date(ev.start).getTime() + ev.durationHours * 3_600_000).toISOString(), timeZone),
         timeRange: formatTimeRange(ev, timeZone),
         arriveTime: formatTime(new Date(new Date(ev.start).getTime() - 30 * 60_000).toISOString(), timeZone),

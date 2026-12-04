@@ -1,0 +1,57 @@
+/* ---------- Printable invitation (/print): one-page A5 card ---------- */
+@page {
+  size: A5 portrait;
+  margin: 0;
+}
+.print-root {
+  background: color-mix(in srgb, var(--color-ink) 12%, var(--color-champagne));
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.print-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12mm;
+  padding: 12mm 4mm;
+}
+.sheet {
+  position: relative;
+  width: 148mm;
+  height: 210mm;
+  overflow: hidden;
+  background: var(--color-ivory);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.4);
+}
+
+/* Burgundy date panel + ivory card, like "The Day" on the site */
+.invite-card {
+  background: var(--color-ivory);
+  border-left: 2px solid var(--color-gold);
+}
+
+.print-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media print {
+  html,
+  body {
+    background: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-root {
+    background: none;
+  }
+  .print-stack {
+    display: block;
+    padding: 0;
+  }
+  .sheet {
+    box-shadow: none;
+  }
+}

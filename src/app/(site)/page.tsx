@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
 import { EventFeature } from "@/components/EventFeature";
-import { Allah, ArchPortrait, Flourish, Mihrab, Rosette } from "@/components/Ornaments";
-import { firstName } from "@/config/invite";
+import { ArchPortrait, Flourish, Mihrab, Rosette } from "@/components/Ornaments";
 import { getInvite } from "@/lib/invite";
-import { formatDate, formatTimeRange } from "@/lib/dates";
+import { formatDate, formatDay, formatTimeRange, scheduleLines } from "@/lib/dates";
 
 export default async function Home() {
   const { invite, sortedEvents, coupleTitle } = await getInvite();
-  const { bride, groom, timeZone, city } = invite;
+  const { bride, groom, timeZone } = invite;
   const main = sortedEvents[0];
+  // Same wording and times as the printable card (/print).
+  const timeRange = formatTimeRange(main, timeZone);
+  const schedule = scheduleLines(main, timeZone);
 
   return (
     <>
@@ -20,30 +22,35 @@ export default async function Home() {
             <p className="font-arabic text-[1.1rem] leading-[2] text-gold-deep min-[480px]:text-[1.5rem] sm:text-[2.5rem]" lang="ar" dir="rtl">
               ﷽
             </p>
+            <p className="font-serif text-base italic text-muted sm:text-lg">
+              In the name of Allah, the Most Gracious, the Most Merciful
+            </p>
 
             <p className="eyebrow mt-4 text-balance">
-              With the blessings of Allah <Allah /> and our families
+              With the blessings of <span className="whitespace-nowrap">Allah (SWT)</span> and our families
             </p>
             <p className="mt-3 font-serif text-lg text-muted sm:text-xl">
               we invite you to celebrate the {main.title} of
             </p>
 
             <h1 className="mt-5">
-              <span className="block font-script text-6xl leading-[1.25] text-ink sm:text-8xl">
-                {firstName(bride.name)}
+              <span className="block text-balance font-script text-[2.4rem] leading-[1.25] text-ink min-[480px]:text-5xl sm:text-7xl">
+                {bride.name}
               </span>
-              <span className="block font-script text-4xl leading-none text-rosegold sm:text-5xl">and</span>
-              <span className="block font-script text-6xl leading-[1.25] text-ink sm:text-8xl">
-                {firstName(groom.name)}
+              <span className="block font-script text-3xl leading-none text-rosegold sm:text-5xl">and</span>
+              <span className="block text-balance font-script text-[2.4rem] leading-[1.25] text-ink min-[480px]:text-5xl sm:text-7xl">
+                {groom.name}
               </span>
             </h1>
 
             <Flourish className="mx-auto mt-6 w-56 sm:w-72" />
 
-            <p className="caps mt-6 text-base text-ink sm:text-lg">{formatDate(main.start, timeZone)}</p>
-            <p className="mt-1 font-serif text-xl text-muted">
-              {formatTimeRange(main, timeZone)} · {city}
+            <p className="caps mt-6 text-base text-ink sm:text-lg">
+              {formatDay(main.start, timeZone)}, {formatDate(main.start, timeZone)}
             </p>
+            <p className="caps mt-1 text-lg font-semibold text-gold-deep sm:text-xl">{timeRange}</p>
+            <p className="mt-1 text-balance font-serif text-lg italic text-ink sm:text-xl">{schedule.join(" · ")}</p>
+            <p className="mt-3 font-serif text-xl font-semibold text-ink sm:text-2xl">{main.venue}</p>
 
             <div className="mt-8">
               <Countdown to={main.start} />

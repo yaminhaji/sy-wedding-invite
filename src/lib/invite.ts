@@ -85,6 +85,7 @@ export async function getInvite() {
   const events: InviteEvent[] = content.events.map((e) => ({
     ...e,
     start: zonedToIso(e.date, e.time, content.timeZone),
+    nikaahStart: zonedToIso(e.date, e.nikaahTime || e.time, content.timeZone),
   }));
   const invite: Invite = { ...content, events };
   const sortedEvents = [...events].sort((a, b) => a.start.localeCompare(b.start));

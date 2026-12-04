@@ -337,6 +337,9 @@ export function AdminEditor({ initial, storage }: { initial: InviteContent; stor
             <a href="/" target="_blank" rel="noopener noreferrer" className="gold-btn px-4 py-2">
               View site
             </a>
+            <a href="/print" target="_blank" rel="noopener noreferrer" className="gold-btn px-4 py-2">
+              Printable card
+            </a>
             <button
               type="button"
               className="gold-btn px-4 py-2"
@@ -533,9 +536,17 @@ export function AdminEditor({ initial, storage }: { initial: InviteContent; stor
           </div>
           {draft.events.map((ev, i) => (
             <div key={i} className="space-y-4 border-t border-gold/30 pt-5">
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-4">
                 <Text label="Date" tag="{date}" type="date" value={ev.date} onChange={(v) => update((d) => void (d.events[i].date = v))} />
-                <Text label="Start time" tag="{time}" type="time" value={ev.time} onChange={(v) => update((d) => void (d.events[i].time = v))} />
+                <Text label="Start time" tag="{time}" type="time" value={ev.time} onChange={(v) => update((d) => void (d.events[i].time = v))} hint="When guests arrive." />
+                <Text
+                  label="Nikaah time"
+                  tag="{nikaahTime}"
+                  type="time"
+                  value={ev.nikaahTime}
+                  onChange={(v) => update((d) => void (d.events[i].nikaahTime = v))}
+                  hint="Shown as “Nikaah after Maghrib at …”."
+                />
                 <Text
                   label="Length (hours)"
                   type="number"

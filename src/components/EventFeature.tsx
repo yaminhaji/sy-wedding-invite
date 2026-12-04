@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { InviteEvent } from "@/config/invite";
-import { formatDate, formatHijri, formatTimeRange, mapLink } from "@/lib/dates";
+import { formatDate, formatHijri, formatTimeRange, mapLink, scheduleLines } from "@/lib/dates";
 import { makeFill } from "@/lib/tags";
 import { AddToCalendar } from "./AddToCalendar";
 
@@ -21,6 +21,9 @@ export function EventFeature({
   const hijri = formatHijri(event.start, timeZone);
   // Description and notes can use merge tags like {time}, {date}, {venue}.
   const fill = makeFill(event, timeZone);
+  // Same times as the printable card: the evening's range, then the order of the evening.
+  const timeRange = formatTimeRange(event, timeZone);
+  const schedule = scheduleLines(event, timeZone);
 
   return (
     <article id={event.key} className="grid scroll-mt-28 md:grid-cols-[4fr_7fr]">
@@ -34,7 +37,14 @@ export function EventFeature({
           </p>
           {hijri && <p className="mt-2 font-serif text-xl text-ivory/90">{hijri}</p>}
           <div className="mx-auto my-5 h-px w-16 bg-gold-light" />
-          <p className="caps text-2xl font-semibold text-gold-light">{formatTimeRange(event, timeZone)}</p>
+          <p className="caps text-2xl font-semibold text-gold-light">{timeRange}</p>
+          <p className="mt-2 font-serif text-xl italic leading-snug text-ivory">
+            {schedule.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
         </div>
       </div>
 
@@ -54,7 +64,8 @@ export function EventFeature({
           <div className="grid gap-1 py-4 sm:grid-cols-[7rem_1fr] sm:gap-6">
             <dt className="caps pt-1 text-base font-semibold text-rosegold sm:text-lg">Time</dt>
             <dd className="font-serif text-2xl font-semibold text-ink sm:text-[1.7rem]">
-              {formatTimeRange(event, timeZone)}
+              {timeRange}
+              <span className="mt-1 block text-xl font-medium italic leading-snug text-ink/85">{schedule.join(" · ")}</span>
             </dd>
           </div>
           <div className="grid gap-1 py-4 sm:grid-cols-[7rem_1fr] sm:gap-6">

@@ -51,6 +51,11 @@ function toCalStamp(d: Date) {
   return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
+/** The evening's order, in plain words: ["Nikaah after Maghrib at 6:30 PM", "Walima after Nikaah"]. */
+export function scheduleLines(event: { nikaahStart: string }, timeZone: string) {
+  return [`Nikaah after Maghrib at ${formatTime(event.nikaahStart, timeZone)}`, "Walima after Nikaah"];
+}
+
 export function eventRange(event: InviteEvent) {
   const start = new Date(event.start);
   const end = new Date(start.getTime() + event.durationHours * 3_600_000);

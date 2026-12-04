@@ -1,5 +1,5 @@
 import type { InviteEvent } from "@/config/invite";
-import { formatDate, formatDay, formatHijri, formatTimeRange, mapLink } from "./dates";
+import { formatDate, formatDay, formatHijri, formatTimeRange, mapLink, scheduleLines } from "./dates";
 import type { Invite } from "./invite";
 import { makeFill } from "./tags";
 
@@ -30,7 +30,8 @@ export function buildKnowledge(invite: Invite, sortedEvents: InviteEvent[]): str
     L.push(`Date: ${formatDay(ev.start, tz)}, ${formatDate(ev.start, tz)}`);
     const hijri = formatHijri(ev.start, tz);
     if (hijri) L.push(`Islamic date: ${hijri}`);
-    L.push(`Time: ${formatTimeRange(ev, tz)} (${tz} time)`);
+    L.push(`Time: ${formatTimeRange(ev, tz)} (${tz} time). Guests arrive from the start time.`);
+    L.push(`Order of the evening: ${scheduleLines(ev, tz).join("; ")}.`);
     L.push(`City: ${invite.city}`);
     L.push(`Venue: ${ev.venue}`);
     L.push(`Address: ${ev.address}`);

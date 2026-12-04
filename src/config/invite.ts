@@ -25,8 +25,10 @@ export interface EventContent {
   arabicTitle: string;
   /** YYYY-MM-DD */
   date: string;
-  /** HH:MM, 24-hour */
+  /** HH:MM, 24-hour: when the evening starts and guests arrive */
   time: string;
+  /** HH:MM, 24-hour: when the Nikaah itself starts (after Maghrib); shown as "Nikaah after Maghrib at …" */
+  nikaahTime: string;
   durationHours: number;
   hostedBy: string;
   venue: string;
@@ -37,9 +39,10 @@ export interface EventContent {
   notes: string[];
 }
 
-/** An event as rendered: adds `start` (ISO instant) computed from date + time + timeZone. */
+/** An event as rendered: adds ISO instants computed from date + time (+ nikaahTime) + timeZone. */
 export interface InviteEvent extends EventContent {
   start: string;
+  nikaahStart: string;
 }
 
 /** The five colours that drive the whole site; every other shade is derived from these. */
@@ -164,7 +167,8 @@ export const defaultContent: InviteContent = {
       arabicTitle: "نكاح و وليمة",
       date: "2026-12-08",
       time: "18:00",
-      durationHours: 2,
+      nikaahTime: "18:30",
+      durationHours: 5,
       hostedBy: "Hosted by both families",
       venue: "Sayaji Hotel Vadodara",
       address: SAYAJI_ADDRESS,
@@ -172,7 +176,7 @@ export const defaultContent: InviteContent = {
       description:
         "Join us for the blessed Nikaah, followed by the Walima at the same venue, as we celebrate with family and friends.",
       notes: [
-        "Nikaah ceremony begins promptly at {time}",
+        "Nikaah ceremony begins promptly at {nikaahTime} after Maghrib Salaah",
         "Walima dinner to follow",
         "Please no photos or videos; our photographer will share pictures with everyone",
         "Dress code: whatever suits you (formal, casual or traditional)",
@@ -269,7 +273,7 @@ export const defaultContent: InviteContent = {
     },
     {
       q: "What time should I arrive?",
-      a: "Please arrive by {arriveTime}. The Nikaah begins promptly at {time}, followed by the Walima dinner.",
+      a: "Please arrive by {time}. The Nikaah begins after Maghrib at {nikaahTime}, followed by the Walima dinner.",
     },
     { q: "Will the food be halal?", a: "Yes, all food served is halal, and vegetarian options will be available." },
     { q: "Is there parking?", a: "Yes, parking is available at {venue}." },
@@ -278,6 +282,9 @@ export const defaultContent: InviteContent = {
 
   contacts: [{ name: "Family Contact", phone: "+91 00000 00000" }],
 };
+
+/** The public address of the site (used for the QR code on the printable card). */
+export const SITE_URL = "https://www.sanayamin.com";
 
 export const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? "";
 

@@ -66,6 +66,35 @@ export function geoTileSvg(t: Theme): string {
 `;
 }
 
+/** The same khatam tile drawn as lines only, in one colour (the lattice behind petal and rosegold surfaces). */
+export function lineTileSvg(color: string): string {
+  const R = 50;
+  const r = (R * Math.cos((45 * Math.PI) / 180)) / Math.cos((22.5 * Math.PI) / 180);
+  const corners: [number, number][] = [
+    [0, 0],
+    [100, 0],
+    [0, 100],
+    [100, 100],
+  ];
+  const k = 0.34 * (Math.cos((45 * Math.PI) / 180) / Math.cos((22.5 * Math.PI) / 180));
+  const big = corners.map(([x, y]) => star(x, y, R, r)).join(" ");
+  const mid = corners.map(([x, y]) => star(x, y, R * 0.62, r * 0.62, 22.5)).join(" ");
+  const small = corners.map(([x, y]) => star(x, y, R * 0.34, R * k)).join(" ");
+  const cross = star(50, 50, 14, 14 * 0.83, 0);
+  const dots = [...corners, [50, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${color}"/>`).join("");
+  const line = (d: string, w: number) =>
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  ${line(big, 1.2)}${line(mid, 0.72)}${line(small, 0.6)}${line(cross, 0.72)}${dots}
+</svg>
+`;
+}
+
+/** The drawing inside a tile's <svg> element, for reuse inside an inline SVG <pattern>. */
+export function svgInner(svg: string): string {
+  return svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+}
+
 /** Cusped arch edge, horizontal (top/bottom) or vertical (left/right). */
 export function archSvg(t: Theme, dir: "h" | "v"): string {
   const c = patternColors(t);
