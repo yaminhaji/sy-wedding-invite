@@ -50,7 +50,7 @@ export default async function PrintPage() {
 
   // Solid colour for the lattice (same look as the site's translucent overlay, but print-safe).
   const bandLattice = lineTileSvg(mix("#e0c88f", theme.highlight, 0.2));
-  // A light, see-through-looking field to write the number of persons in. Pre-mixed as a solid
+  // A light, see-through-looking field to write the guest's name and number of persons in. Pre-mixed as a solid
   // colour, because real CSS transparency is rasterized (blurry) when Chrome prints to PDF.
   const fieldTint = mix(mix(theme.background, "#ffffff", 0.45), theme.highlight, 0.28);
 
@@ -120,15 +120,22 @@ export default async function PrintPage() {
                 <p className="font-serif text-xl text-ivory">{city}</p>
               )}
 
-              {/* number of persons, written in by hand (1, 2, 3…): this is how plus-ones are given.
-                  The words are centred on the field, which is sized for a handwritten number. */}
-              <div className="flex items-center justify-center gap-2 font-serif text-[1.05rem] italic leading-none text-ivory">
-                <span>For</span>
+              {/* the guest: their name, then how many persons (1, 2, 3…, which is how plus-ones are given),
+                  both written in by hand. One group, so the two rows sit close together. */}
+              <div className="flex flex-col items-center gap-2.5">
                 <span
-                  className="block h-[6.5mm] w-[14mm] rounded-t-[2px] border-b-[1.5px] border-gold-light"
+                  className="block h-[8mm] w-[36mm] rounded-t-[2px] border-b-[1.5px] border-gold-light"
                   style={{ backgroundColor: fieldTint }}
+                  aria-label="Guest name"
                 />
-                <span>persons</span>
+                <div className="flex items-center justify-center gap-2 font-serif text-[1.05rem] italic leading-none text-ivory">
+                  <span>For</span>
+                  <span
+                    className="block h-[6.5mm] w-[14mm] rounded-t-[2px] border-b-[1.5px] border-gold-light"
+                    style={{ backgroundColor: fieldTint }}
+                  />
+                  <span>persons</span>
+                </div>
               </div>
 
               {/* how to get there */}
