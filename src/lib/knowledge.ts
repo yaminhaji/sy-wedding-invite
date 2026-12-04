@@ -1,5 +1,5 @@
-import type { InviteEvent } from "@/config/invite";
-import { formatDate, formatDay, formatHijri, formatTimeRange, mapLink, scheduleLines } from "./dates";
+import { SITE_URL, type InviteEvent } from "@/config/invite";
+import { formatDate, formatDay, formatHijri, formatTime, formatTimeRange, mapLink, scheduleLines } from "./dates";
 import type { Invite } from "./invite";
 import { makeFill } from "./tags";
 
@@ -25,17 +25,21 @@ export function buildKnowledge(invite: Invite, sortedEvents: InviteEvent[]): str
   person("Groom", invite.groom);
 
   if (ev) {
-    L.push("", "THE NIKAAH & WALIMA (one event, one venue)");
-    L.push(`Event: ${ev.title}. ${ev.hostedBy}.`);
+    const endIso = new Date(new Date(ev.start).getTime() + ev.durationHours * 3_600_000).toISOString();
+    L.push("", "SCHEDULE (use these times; they match the invitation)");
+    L.push(`Event: ${ev.title}. ${ev.hostedBy}. One event, one venue.`);
     L.push(`Date: ${formatDay(ev.start, tz)}, ${formatDate(ev.start, tz)}`);
     const hijri = formatHijri(ev.start, tz);
     if (hijri) L.push(`Islamic date: ${hijri}`);
-    L.push(`Time: ${formatTimeRange(ev, tz)} (${tz} time). Guests arrive from the start time.`);
+    L.push(`Guests arrive at ${formatTime(ev.start, tz)}. The evening runs ${formatTimeRange(ev, tz)} (${tz} time) and ends at ${formatTime(endIso, tz)}.`);
     L.push(`Order of the evening: ${scheduleLines(ev, tz).join("; ")}.`);
+    L.push(`The Nikaah itself starts after Maghrib at ${formatTime(ev.nikaahStart, tz)}, not at the arrival time.`);
     L.push(`City: ${invite.city}`);
     L.push(`Venue: ${ev.venue}`);
     L.push(`Address: ${ev.address}`);
-    L.push(`Directions link: ${mapLink(ev)}`);
+    L.push(`Directions: ${mapLink(ev)}`);
+    L.push(`Website: ${SITE_URL}. The invitation card has a QR code to this site for the map and details.`);
+    L.push("Each card is filled in by hand with how many persons it is for. Guests come with only the people on their card.");
     if (ev.description) L.push(`About: ${fill(ev.description)}`);
     if (ev.notes.length) L.push("Good to know:", ...ev.notes.map((n) => `  - ${fill(n)}`));
   }
