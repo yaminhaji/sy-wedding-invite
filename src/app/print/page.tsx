@@ -80,7 +80,7 @@ export default async function PrintPage() {
           <div className="relative flex flex-col items-center justify-center bg-rosegold px-3 py-8 text-center">
             <VectorPattern id="band-lattice" tile={bandLattice} size={72} width={PANEL_W} height={SHEET_H} x={-14} />
 
-            <div className="relative flex flex-col items-center gap-8">
+            <div className="relative flex w-full flex-col items-center gap-8">
               {main ? (
                 <>
                   {/* when */}
@@ -122,9 +122,9 @@ export default async function PrintPage() {
 
               {/* the guest: their name, then how many persons (1, 2, 3…, which is how plus-ones are given),
                   both written in by hand. A two-column form: labels left-aligned on one edge,
-                  both fields start on one left edge, the name field ends where "persons" ends, and
+                  both rows span the panel width (fields stretch), so they share left and right edges, and
                   every word sits on its field's gold line (baseline alignment). */}
-              <div className="mx-auto grid w-fit grid-cols-[auto_max-content] items-baseline gap-x-[2mm] gap-y-[3mm] font-serif text-[1rem] italic leading-none text-ivory">
+              <div className="grid w-full grid-cols-[auto_1fr] items-baseline gap-x-[2mm] gap-y-[3mm] font-serif text-[1rem] italic leading-none text-ivory">
                 <span className="justify-self-start">Name</span>
                 <span
                   className="block h-[7mm] w-full border-b-[1.5px] border-gold-light"
@@ -134,7 +134,7 @@ export default async function PrintPage() {
                 <span className="justify-self-start">For</span>
                 <span className="flex items-baseline gap-[2mm]">
                   <span
-                    className="block h-[7mm] w-[12mm] border-b-[1.5px] border-gold-light"
+                    className="block h-[7mm] min-w-0 flex-1 border-b-[1.5px] border-gold-light"
                     style={{ backgroundColor: fieldTint }}
                     aria-label="Number of persons"
                   />
