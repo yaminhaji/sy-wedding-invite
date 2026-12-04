@@ -3,7 +3,7 @@ import { Countdown } from "@/components/Countdown";
 import { EventFeature } from "@/components/EventFeature";
 import { ArchPortrait, Flourish, Mihrab, Rosette } from "@/components/Ornaments";
 import { getInvite } from "@/lib/invite";
-import { formatDate, formatDay, formatTimeRange, scheduleLines } from "@/lib/dates";
+import { formatDate, formatDay, formatTimeRange, mapLink, scheduleLines } from "@/lib/dates";
 
 export default async function Home() {
   const { invite, sortedEvents, coupleTitle } = await getInvite();
@@ -50,7 +50,16 @@ export default async function Home() {
             </p>
             <p className="caps mt-1 text-lg font-semibold text-gold-deep sm:text-xl">{timeRange}</p>
             <p className="mt-1 text-balance font-serif text-lg italic text-ink sm:text-xl">{schedule.join(" · ")}</p>
-            <p className="mt-3 font-serif text-xl font-semibold text-ink sm:text-2xl">{main.venue}</p>
+            <p className="mt-3 font-serif text-xl font-semibold text-ink sm:text-2xl">
+              <a
+                href={mapLink(main)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-gold/60 decoration-1 underline-offset-4 hover:text-rosegold hover:decoration-rosegold"
+              >
+                {main.venue}
+              </a>
+            </p>
 
             <div className="mt-8">
               <Countdown to={main.start} />
@@ -60,6 +69,13 @@ export default async function Home() {
               <Link href="/events" className="gold-btn gold-btn-solid px-9">
                 Details &amp; Directions
               </Link>
+              <a href={mapLink(main)} target="_blank" rel="noopener noreferrer" className="gold-btn px-7">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" strokeLinejoin="round" />
+                  <circle cx="12" cy="9.5" r="2.5" />
+                </svg>
+                Open in Google Maps
+              </a>
             </div>
           </div>
         </Mihrab>
