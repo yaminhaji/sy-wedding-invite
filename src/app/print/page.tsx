@@ -122,7 +122,7 @@ export default async function PrintPage() {
 
               {/* the guest: their name, then how many persons (1, 2, 3…, which is how plus-ones are given),
                   both written in by hand. A two-column form: labels left-aligned on one edge,
-                  both rows span the panel width (fields stretch), so they share left and right edges, and
+                  the name field spans the panel width, the number box is sized for a handwritten number, both fields share a left edge, and
                   every word sits on its field's gold line (baseline alignment). */}
               <div className="grid w-full grid-cols-[auto_1fr] items-baseline gap-x-[2mm] gap-y-[3mm] font-serif text-[1rem] italic leading-none text-ivory">
                 <span className="justify-self-start">Name</span>
@@ -134,7 +134,7 @@ export default async function PrintPage() {
                 <span className="justify-self-start">For</span>
                 <span className="flex items-baseline gap-[2mm]">
                   <span
-                    className="block h-[7mm] min-w-0 flex-1 border-b-[1.5px] border-gold-light"
+                    className="block h-[7mm] w-[14mm] shrink-0 border-b-[1.5px] border-gold-light"
                     style={{ backgroundColor: fieldTint }}
                     aria-label="Number of persons"
                   />
