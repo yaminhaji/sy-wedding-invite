@@ -121,21 +121,25 @@ export default async function PrintPage() {
               )}
 
               {/* the guest: their name, then how many persons (1, 2, 3…, which is how plus-ones are given),
-                  both written in by hand. One group, so the two rows sit close together. */}
-              <div className="flex flex-col items-center gap-2.5">
+                  both written in by hand. A two-column form: labels right-aligned beside their fields,
+                  both fields start on one left edge, the name field ends where "persons" ends, and
+                  every word sits on its field's gold line (baseline alignment). */}
+              <div className="mx-auto grid w-fit grid-cols-[auto_max-content] items-baseline gap-x-[2mm] gap-y-[3mm] font-serif text-[1rem] italic leading-none text-ivory">
+                <span className="justify-self-end">Name</span>
                 <span
-                  className="block h-[8mm] w-[36mm] rounded-t-[2px] border-b-[1.5px] border-gold-light"
+                  className="block h-[7mm] w-full border-b-[1.5px] border-gold-light"
                   style={{ backgroundColor: fieldTint }}
                   aria-label="Guest name"
                 />
-                <div className="flex items-center justify-center gap-2 font-serif text-[1.05rem] italic leading-none text-ivory">
-                  <span>For</span>
+                <span className="justify-self-end">For</span>
+                <span className="flex items-baseline gap-[2mm]">
                   <span
-                    className="block h-[6.5mm] w-[14mm] rounded-t-[2px] border-b-[1.5px] border-gold-light"
+                    className="block h-[7mm] w-[12mm] border-b-[1.5px] border-gold-light"
                     style={{ backgroundColor: fieldTint }}
+                    aria-label="Number of persons"
                   />
                   <span>persons</span>
-                </div>
+                </span>
               </div>
 
               {/* how to get there */}
