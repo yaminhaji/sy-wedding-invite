@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { defaultTheme, themePresets, type InviteContent, type Theme } from "@/config/invite";
 import { MERGE_TAGS } from "@/lib/tags";
 import { logout, saveContent } from "./actions";
-import { PhotoField, PhotoGrid } from "./PhotoUpload";
+import { PhotoField } from "./PhotoUpload";
 
 type Draft = InviteContent;
 
@@ -270,7 +270,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /* ---------- editor ---------- */
 
-export function AdminEditor({ initial, storage }: { initial: InviteContent; storage: string }) {
+export function AdminEditor({
+  initial,
+  storage,
+  galleryProtected,
+}: {
+  initial: InviteContent;
+  storage: string;
+  galleryProtected: boolean;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(initial);
   const [saved, setSaved] = useState<Draft>(initial);
@@ -336,6 +344,9 @@ export function AdminEditor({ initial, storage }: { initial: InviteContent; stor
           <div className="flex flex-wrap items-center gap-2">
             <a href="/" target="_blank" rel="noopener noreferrer" className="gold-btn px-4 py-2">
               View site
+            </a>
+            <a href="/admin/photos" className="gold-btn px-4 py-2">
+              Photos
             </a>
             <a href="/print" target="_blank" rel="noopener noreferrer" className="gold-btn px-4 py-2">
               Printable card
@@ -796,10 +807,18 @@ export function AdminEditor({ initial, storage }: { initial: InviteContent; stor
 
         <Section title="Gallery">
           <p className="font-serif text-lg text-muted">
-            Upload photos here. They are stored in your private Blob storage (gallery folder) and shown on the Gallery
-            page in this order. Photos are shrunk automatically before uploading.
+            Review and upload photos on the Photos screen. Swipe right to Keep, left to Archive, or down to Keep and
+            show it on the website. Only kept photos marked &ldquo;On website&rdquo; appear on the Gallery page.
+            Decisions save as you go, to a CSV (invite/photos.csv) you can download from your Blob storage.
           </p>
-          <PhotoGrid items={draft.gallery} onChange={(v) => update((d) => void (d.gallery = v))} />
+          <p className="font-serif text-lg text-muted">
+            {galleryProtected
+              ? "The Gallery page is password protected (GALLERY_PASSWORD). Guests enter it once; you are let in automatically while signed in here."
+              : "The Gallery page is open to everyone. Set a GALLERY_PASSWORD environment variable to protect it."}
+          </p>
+          <a href="/admin/photos" className="gold-btn gold-btn-solid inline-flex px-6">
+            Open photos ({draft.gallery.length})
+          </a>
         </Section>
       </div>
 

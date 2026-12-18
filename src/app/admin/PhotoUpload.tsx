@@ -35,15 +35,17 @@ async function uploadOne(file: File, folder: "gallery" | "couple"): Promise<stri
   return data.url;
 }
 
-function UploadButton({
+export function UploadButton({
   multiple,
   folder,
   onUploaded,
+  className = "gold-btn px-4 py-2",
   children,
 }: {
   multiple?: boolean;
   folder: "gallery" | "couple";
   onUploaded: (urls: string[]) => void;
+  className?: string;
   children: React.ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -78,7 +80,7 @@ function UploadButton({
         className="sr-only"
         onChange={(e) => handle(e.target.files)}
       />
-      <button type="button" disabled={!!busy} onClick={() => input.current?.click()} className="gold-btn px-4 py-2 disabled:opacity-60">
+      <button type="button" disabled={!!busy} onClick={() => input.current?.click()} className={`${className} disabled:opacity-60`}>
         {busy ?? `+ ${children}`}
       </button>
       {error && <p className="mt-2 font-serif text-lg text-rosegold">{error}</p>}

@@ -26,5 +26,11 @@ async function AdminGate() {
   }
   if (!(await isAdmin())) return <LoginForm />;
   const content = await getContent();
-  return <AdminEditor initial={content} storage={usingBlob() ? "Vercel Blob" : "local file (.data/invite.json)"} />;
+  return (
+    <AdminEditor
+      initial={content}
+      storage={usingBlob() ? "Vercel Blob" : "local file (.data/invite.json)"}
+      galleryProtected={Boolean(process.env.GALLERY_PASSWORD)}
+    />
+  );
 }

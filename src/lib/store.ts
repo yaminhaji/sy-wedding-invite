@@ -5,10 +5,10 @@
  *   a single private JSON blob.
  * - Locally (no Blob env vars): .data/invite.json in the project folder.
  */
-import { get, put } from "@vercel/blob";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { get, list, put } from "@vercel/blob";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { InviteContent } from "@/config/invite";
+import type { InviteContent, PhotoDecision } from "@/config/invite";
 
 const BLOB_PATH = "invite/content.json";
 const LOCAL_FILE = path.join(process.cwd(), ".data", "invite.json");
@@ -42,6 +42,114 @@ export async function writeStoredContent(content: InviteContent): Promise<void> 
   }
   await mkdir(path.dirname(LOCAL_FILE), { recursive: true });
   await writeFile(LOCAL_FILE, json, "utf8");
+}
+
+/* ---------- Photo review decisions (a CSV in storage) ---------- */
+
+/**
+ * One row per reviewed photo, so it opens in Excel or Google Sheets:
+ *   photo,status,show_on_site
+ *   /media/gallery/dsc00001-….jpg,keep,yes
+ * Kept apart from the content so saving one never overwrites the other.
+ */
+const PHOTOS_CSV = "invite/photos.csv";
+const LOCAL_PHOTOS_CSV = path.join(process.cwd(), ".data", "photos.csv");
+/** The earlier JSON format; read once if no CSV exists yet, then replaced by the CSV on the next save. */
+const OLD_PHOTOS_JSON = "invite/photos.json";
+const OLD_LOCAL_PHOTOS_JSON = path.join(process.cwd(), ".data", "photos.json");
+const CSV_HEADER = "photo,status,show_on_site";
+
+async function readText(blobPath: string, localFile: string): Promise<string | null> {
+  try {
+    if (usingBlob()) {
+      const res = await get(blobPath, { access: "private", useCache: false });
+      if (!res || res.statusCode !== 200) return null;
+      return await new Response(res.stream).text();
+    }
+    return await readFile(localFile, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/** Splits one CSV line, honouring double-quoted fields. */
+function csvCells(line: string): string[] {
+  const cells: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quoted) {
+      if (c === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else cur += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      cells.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  cells.push(cur);
+  return cells.map((v) => v.trim());
+}
+
+const csvField = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+export function parsePhotoCsv(text: string): Record<string, PhotoDecision> {
+  const out: Record<string, PhotoDecision> = {};
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const [photo, status, site] = csvCells(line);
+    const s = status?.toLowerCase();
+    if (!photo || (s !== "keep" && s !== "archive")) continue; // also skips the header
+    out[photo] = { status: s, onSite: s === "keep" && /^(yes|y|true|1)$/i.test(site ?? "") };
+  }
+  return out;
+}
+
+export function photoCsv(decisions: Record<string, PhotoDecision>): string {
+  const rows = Object.entries(decisions)
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([photo, d]) => [csvField(photo), d.status, d.status === "keep" && d.onSite ? "yes" : "no"].join(","));
+  return [CSV_HEADER, ...rows].join("\n") + "\n";
+}
+
+/** Each reviewed photo's decision, keyed by its /media URL. */
+export async function readPhotoStatuses(): Promise<Record<string, PhotoDecision>> {
+  const csv = await readText(PHOTOS_CSV, LOCAL_PHOTOS_CSV);
+  if (csv !== null) return parsePhotoCsv(csv);
+  // No CSV yet: carry over decisions saved in the earlier JSON format.
+  const old = await readText(OLD_PHOTOS_JSON, OLD_LOCAL_PHOTOS_JSON);
+  if (!old) return {};
+  try {
+    const status = (JSON.parse(old) as { status?: Record<string, string> }).status ?? {};
+    const out: Record<string, PhotoDecision> = {};
+    for (const [url, s] of Object.entries(status)) {
+      if (s === "site") out[url] = { status: "keep", onSite: true };
+      else if (s === "bookmark") out[url] = { status: "keep", onSite: false };
+      else if (s === "hidden") out[url] = { status: "archive", onSite: false };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export async function writePhotoStatuses(decisions: Record<string, PhotoDecision>): Promise<void> {
+  const csv = photoCsv(decisions);
+  if (usingBlob()) {
+    await put(PHOTOS_CSV, csv, {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "text/csv; charset=utf-8",
+    });
+    return;
+  }
+  await mkdir(path.dirname(LOCAL_PHOTOS_CSV), { recursive: true });
+  await writeFile(LOCAL_PHOTOS_CSV, csv, "utf8");
 }
 
 /* ---------- Photos (gallery & portraits) ---------- */
@@ -97,6 +205,34 @@ export async function saveMedia(folder: (typeof MEDIA_FOLDERS)[number], file: Fi
   await mkdir(path.dirname(full), { recursive: true });
   await writeFile(full, Buffer.from(await file.arrayBuffer()));
   return rel;
+}
+
+/**
+ * Every photo actually stored in the gallery folder, as /media URLs in file-name order (camera order for
+ * DSC0001.jpg-style names). Photos can be in storage without being in the content's list, e.g. when an
+ * upload stopped part-way, so the photo screens use this as well as the list.
+ */
+export async function listGalleryMedia(): Promise<string[]> {
+  try {
+    const paths: string[] = [];
+    if (usingBlob()) {
+      let cursor: string | undefined;
+      do {
+        const page = await list({ prefix: "gallery/", cursor, limit: 1000 });
+        paths.push(...page.blobs.map((b) => b.pathname));
+        cursor = page.hasMore ? page.cursor : undefined;
+      } while (cursor);
+    } else {
+      const dir = path.join(MEDIA_DIR, "gallery");
+      paths.push(...(await readdir(dir)).filter((f) => !f.startsWith(".")).map((f) => `gallery/${f}`));
+    }
+    return paths
+      .filter((p) => isAllowedMediaPath(p) && /\.(jpe?g|png|webp|gif)$/i.test(p))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .map((p) => `/media/${p}`);
+  } catch {
+    return [];
+  }
 }
 
 /** Reads a stored image for serving. Returns null if it doesn't exist. */

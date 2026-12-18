@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { defaultContent, defaultTheme, firstName, type InviteContent, type InviteEvent, type Theme } from "@/config/invite";
-import { readStoredContent } from "./store";
+import { listGalleryMedia, readPhotoStatuses, readStoredContent } from "./store";
 
 export const INVITE_TAG = "invite";
 
@@ -42,6 +42,30 @@ export async function getContent(): Promise<InviteContent> {
   "use cache";
   cacheTag(INVITE_TAG);
   return mergeContent(await readStoredContent());
+}
+
+/** All gallery photos: the content's list first (keeps its order), then any other stored photos in file order. */
+export function photoLibrary(listed: string[], stored: string[]): string[] {
+  const seen = new Set(listed);
+  return [...listed, ...stored.filter((url) => !seen.has(url))];
+}
+
+/**
+ * Photos in storage, for the public Gallery. Cached for days (listing storage is a metered operation);
+ * refreshed whenever a photo decision or upload is saved.
+ */
+export async function getGalleryMedia() {
+  "use cache";
+  cacheLife("days");
+  cacheTag(INVITE_TAG);
+  return listGalleryMedia();
+}
+
+/** Photo decisions for the public Gallery (cached; invalidated when a decision is saved). */
+export async function getPhotoStatuses() {
+  "use cache";
+  cacheTag(INVITE_TAG);
+  return readPhotoStatuses();
 }
 
 /** Offset (ms) of `timeZone` from UTC at the given instant. */

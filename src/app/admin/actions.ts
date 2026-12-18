@@ -2,10 +2,10 @@
 
 import { cookies } from "next/headers";
 import { updateTag } from "next/cache";
-import type { InviteContent } from "@/config/invite";
+import type { InviteContent, PhotoDecision } from "@/config/invite";
 import { isAdmin, safeEqual, SESSION_COOKIE, sessionToken } from "@/lib/auth";
 import { INVITE_TAG, mergeContent } from "@/lib/invite";
-import { writeStoredContent } from "@/lib/store";
+import { readPhotoStatuses, readStoredContent, writePhotoStatuses, writeStoredContent } from "@/lib/store";
 
 export async function login(_prev: string | null, formData: FormData): Promise<string | null> {
   const expectedPw = process.env.ADMIN_PASSWORD;
@@ -58,7 +58,10 @@ export async function saveContent(content: InviteContent): Promise<{ ok: boolean
   clean.chat.extraInfo = clean.chat.extraInfo.slice(0, 4000);
   clean.faqs = clean.faqs.filter((f) => f.q.trim());
   clean.contacts = clean.contacts.filter((c) => c.name.trim() || c.phone.trim());
-  clean.gallery = clean.gallery.map((g) => g.trim()).filter(Boolean);
+  // The photo list is managed on /admin/photos and by the upload script, so keep what is stored:
+  // saving here must never drop photos added since this page was opened.
+  const stored = await readStoredContent().catch(() => null);
+  clean.gallery = Array.isArray(stored?.gallery) ? stored.gallery : clean.gallery.map((g) => g.trim()).filter(Boolean);
   clean.travel.arrive = clean.travel.arrive.filter((a) => a.label.trim() || a.text.trim());
 
   try {
@@ -68,4 +71,47 @@ export async function saveContent(content: InviteContent): Promise<{ ok: boolean
   }
   updateTag(INVITE_TAG);
   return { ok: true };
+}
+
+/* ---------- Photos (/admin/photos) ---------- */
+
+const GALLERY_URL = /^\/media\/gallery\/[a-z0-9][a-z0-9._-]*$/i;
+const EXPIRED = "Your session has expired. Please log in again.";
+
+/** Saves a batch of review decisions (null clears a decision, back to "to review"). */
+export async function savePhotoStatuses(
+  changes: Record<string, PhotoDecision | null>,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!(await isAdmin())) return { ok: false, error: EXPIRED };
+  try {
+    const decisions = await readPhotoStatuses();
+    for (const [url, d] of Object.entries(changes)) {
+      if (!GALLERY_URL.test(url)) continue;
+      if (d === null) delete decisions[url];
+      else if (d.status === "keep" || d.status === "archive") {
+        // Only kept photos can be on the site.
+        decisions[url] = { status: d.status, onSite: d.status === "keep" && Boolean(d.onSite) };
+      }
+    }
+    await writePhotoStatuses(decisions);
+  } catch (err) {
+    return { ok: false, error: `Could not save: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  updateTag(INVITE_TAG);
+  return { ok: true };
+}
+
+/** Adds newly uploaded photos to the end of the photo list. Returns the full list. */
+export async function addGalleryPhotos(urls: string[]): Promise<{ ok: boolean; gallery?: string[]; error?: string }> {
+  if (!(await isAdmin())) return { ok: false, error: EXPIRED };
+  try {
+    const content = mergeContent(await readStoredContent());
+    const have = new Set(content.gallery);
+    for (const url of urls) if (GALLERY_URL.test(url) && !have.has(url)) content.gallery.push(url);
+    await writeStoredContent(content);
+    updateTag(INVITE_TAG);
+    return { ok: true, gallery: content.gallery };
+  } catch (err) {
+    return { ok: false, error: `Could not save: ${err instanceof Error ? err.message : String(err)}` };
+  }
 }

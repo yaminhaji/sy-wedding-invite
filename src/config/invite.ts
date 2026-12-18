@@ -79,6 +79,17 @@ export const themePresets: { name: string; theme: Theme }[] = [
   },
 ];
 
+/**
+ * A reviewed photo's decision (set on /admin/photos). Photos without one are still to be reviewed.
+ * Keep = a final pick; Archive = not kept. `onSite` shows a kept photo on the Gallery page and is
+ * only ever true for Keep.
+ */
+export type PhotoStatus = "keep" | "archive";
+export interface PhotoDecision {
+  status: PhotoStatus;
+  onSite: boolean;
+}
+
 export interface InviteContent {
   /** Site colours, editable in /admin */
   theme: Theme;
