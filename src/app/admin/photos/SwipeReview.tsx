@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PhotoDecision } from "@/config/invite";
-import { ARCHIVE, GlobeIcon, KEEP, KEEP_ON_SITE } from "./decisions";
+import { apply, GlobeIcon, I130Icon, type Action } from "./decisions";
 
 /** How far (px) a card must be dragged to count as a decision. */
 const THRESHOLD = 100;
@@ -10,14 +10,16 @@ const LEAVE_MS = 230;
 
 /** right = Keep · left = Archive · down (or up) = Keep and show on website */
 type Dir = "left" | "right" | "down" | "up";
-const DECISION: Record<Dir, PhotoDecision> = { right: KEEP, left: ARCHIVE, down: KEEP_ON_SITE, up: KEEP_ON_SITE };
+const ACTION: Record<Dir, Action> = { right: "keep", left: "archive", down: "keepOnSite", up: "keepOnSite" };
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 function describe(d: PhotoDecision | undefined) {
   if (!d) return null;
   if (d.status === "archive") return "Archived";
-  return d.onSite ? "Kept · on website" : "Kept";
+  return ["Kept", d.onSite && "on website", d.onSite && d.highlight && "★ highlight", d.i130 && "I-130"]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /**
@@ -72,7 +74,7 @@ export function SwipeReview({
       setLeaving(dir);
       window.setTimeout(() => {
         setHistory((h) => [...h, { url, prev: decisions[url] ?? null, index, dir }]);
-        onDecide(url, DECISION[dir]);
+        onDecide(url, apply(decisions[url], ACTION[dir]));
         setIndex((i) => i + 1);
         setDrag({ x: 0, y: 0, active: false });
         setLeaving(null);
@@ -90,6 +92,20 @@ export function SwipeReview({
     setIndex(last.index);
   }, [history, leaving, onDecide]);
 
+  /** Toggles a mark on the current photo without moving on (marking also keeps it). */
+  const toggle = useCallback(
+    (action: "toggleI130" | "toggleHighlight") => {
+      if (done || leaving || !url) return;
+      onDecide(url, apply(decisions[url], action));
+    },
+    [done, leaving, url, decisions, onDecide],
+  );
+  const toggleI130 = useCallback(() => toggle("toggleI130"), [toggle]);
+  const toggleHighlight = useCallback(() => toggle("toggleHighlight"), [toggle]);
+  const cur = url ? decisions[url] : undefined;
+  const curI130 = cur?.status === "keep" && cur.i130;
+  const curHighlight = cur?.status === "keep" && cur.onSite && cur.highlight;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
@@ -99,12 +115,14 @@ export function SwipeReview({
       else if (e.key === "ArrowDown") commit("down");
       else if (e.key === "ArrowUp") commit("up");
       else if (e.key === "z" || e.key === "Z" || e.key === "Backspace") undo();
+      else if (e.key === "i" || e.key === "I") toggleI130();
+      else if (e.key === "h" || e.key === "H") toggleHighlight();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [commit, undo, onClose]);
+  }, [commit, undo, toggleI130, toggleHighlight, onClose]);
 
   /* ---------- dragging ---------- */
   function onPointerDown(e: React.PointerEvent) {
@@ -246,7 +264,7 @@ export function SwipeReview({
       {/* decision buttons, Tinder-style */}
       {!done && (
         <div className="px-4 pb-5">
-          <div className="flex items-end justify-center gap-4 sm:gap-7">
+          <div className="flex items-end justify-center gap-1.5 sm:gap-6">
             <RoundButton label="Undo" hint="Z" onClick={undo} disabled={!history.length} className="size-11 border-white/30 bg-white/5 text-lg text-white/80">
               ↶
             </RoundButton>
@@ -260,7 +278,7 @@ export function SwipeReview({
               ✕
             </RoundButton>
             <RoundButton
-              label="Keep + website"
+              label="Website"
               hint="↓"
               onClick={() => commit("down")}
               className="size-14 border-sky-300 bg-white/5 text-sky-200 hover:bg-sky-400/20"
@@ -277,9 +295,36 @@ export function SwipeReview({
             >
               ♥
             </RoundButton>
+            <RoundButton
+              label="Highlight"
+              hint="H"
+              pressed={curHighlight}
+              onClick={toggleHighlight}
+              className={`size-11 text-lg ${
+                curHighlight
+                  ? "border-amber-300 bg-amber-500 text-white"
+                  : "border-amber-300/70 bg-white/5 text-amber-200 hover:bg-amber-400/20"
+              }`}
+            >
+              ★
+            </RoundButton>
+            <RoundButton
+              label="I-130"
+              hint="I"
+              pressed={curI130}
+              onClick={toggleI130}
+              className={`size-11 ${
+                curI130
+                  ? "border-orange-300 bg-orange-700 text-white"
+                  : "border-orange-300/70 bg-white/5 text-orange-200 hover:bg-orange-500/20"
+              }`}
+            >
+              <I130Icon />
+            </RoundButton>
           </div>
           <p className="mt-3 text-center text-xs text-white/50">
-            Swipe right to keep · left to archive · down to keep and show on the website
+            Swipe right to keep · left to archive · down to keep and show on the website · ★ highlights it on the
+            Gallery · I-130 marks it for the petition
           </p>
         </div>
       )}
@@ -332,8 +377,10 @@ function RoundButton({
   disabled,
   className,
   glow = 0,
+  pressed,
   children,
 }: {
+  pressed?: boolean;
   label: string;
   hint: string;
   onClick: () => void;
@@ -349,6 +396,7 @@ function RoundButton({
         onClick={onClick}
         disabled={disabled}
         aria-label={`${label} (${hint})`}
+        aria-pressed={pressed}
         className={`flex items-center justify-center rounded-full border-2 shadow-lg transition-transform active:scale-90 disabled:opacity-30 ${className}`}
         style={{ transform: glow ? `scale(${1 + glow * 0.18})` : undefined }}
       >

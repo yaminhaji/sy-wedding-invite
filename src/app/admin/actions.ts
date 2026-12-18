@@ -89,8 +89,10 @@ export async function savePhotoStatuses(
       if (!GALLERY_URL.test(url)) continue;
       if (d === null) delete decisions[url];
       else if (d.status === "keep" || d.status === "archive") {
-        // Only kept photos can be on the site.
-        decisions[url] = { status: d.status, onSite: d.status === "keep" && Boolean(d.onSite) };
+        // Only kept photos can be on the site or marked for the I-130; a highlight must be on the site.
+        const keep = d.status === "keep";
+        const onSite = keep && Boolean(d.onSite);
+        decisions[url] = { status: d.status, onSite, highlight: onSite && Boolean(d.highlight), i130: keep && Boolean(d.i130) };
       }
     }
     await writePhotoStatuses(decisions);

@@ -81,13 +81,16 @@ export const themePresets: { name: string; theme: Theme }[] = [
 
 /**
  * A reviewed photo's decision (set on /admin/photos). Photos without one are still to be reviewed.
- * Keep = a final pick; Archive = not kept. `onSite` shows a kept photo on the Gallery page and is
- * only ever true for Keep.
+ * Keep = a final pick; Archive = not kept. The flags are only ever true for Keep:
+ * `onSite` shows the photo on the Gallery page; `highlight` also features it in the Gallery's
+ * Highlights section (so it requires `onSite`); `i130` marks it as evidence for the I-130 petition.
  */
 export type PhotoStatus = "keep" | "archive";
 export interface PhotoDecision {
   status: PhotoStatus;
   onSite: boolean;
+  highlight: boolean;
+  i130: boolean;
 }
 
 export interface InviteContent {

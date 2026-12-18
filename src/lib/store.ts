@@ -48,8 +48,8 @@ export async function writeStoredContent(content: InviteContent): Promise<void> 
 
 /**
  * One row per reviewed photo, so it opens in Excel or Google Sheets:
- *   photo,status,show_on_site
- *   /media/gallery/dsc00001-….jpg,keep,yes
+ *   photo,status,show_on_site,i130,highlight
+ *   /media/gallery/dsc00001-….jpg,keep,yes,no,yes
  * Kept apart from the content so saving one never overwrites the other.
  */
 const PHOTOS_CSV = "invite/photos.csv";
@@ -57,7 +57,7 @@ const LOCAL_PHOTOS_CSV = path.join(process.cwd(), ".data", "photos.csv");
 /** The earlier JSON format; read once if no CSV exists yet, then replaced by the CSV on the next save. */
 const OLD_PHOTOS_JSON = "invite/photos.json";
 const OLD_LOCAL_PHOTOS_JSON = path.join(process.cwd(), ".data", "photos.json");
-const CSV_HEADER = "photo,status,show_on_site";
+const CSV_HEADER = "photo,status,show_on_site,i130,highlight";
 
 async function readText(blobPath: string, localFile: string): Promise<string | null> {
   try {
@@ -101,10 +101,12 @@ export function parsePhotoCsv(text: string): Record<string, PhotoDecision> {
   const out: Record<string, PhotoDecision> = {};
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const [photo, status, site] = csvCells(line);
+    const [photo, status, site, i130, highlight] = csvCells(line);
     const s = status?.toLowerCase();
     if (!photo || (s !== "keep" && s !== "archive")) continue; // also skips the header
-    out[photo] = { status: s, onSite: s === "keep" && /^(yes|y|true|1)$/i.test(site ?? "") };
+    const yes = (v: string | undefined) => s === "keep" && /^(yes|y|true|1)$/i.test(v ?? "");
+    // Rows written before a column existed simply read as "no". A highlight is always on the website.
+    out[photo] = { status: s, onSite: yes(site), highlight: yes(site) && yes(highlight), i130: yes(i130) };
   }
   return out;
 }
@@ -112,7 +114,10 @@ export function parsePhotoCsv(text: string): Record<string, PhotoDecision> {
 export function photoCsv(decisions: Record<string, PhotoDecision>): string {
   const rows = Object.entries(decisions)
     .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-    .map(([photo, d]) => [csvField(photo), d.status, d.status === "keep" && d.onSite ? "yes" : "no"].join(","));
+    .map(([photo, d]) => {
+      const flag = (on: boolean) => (d.status === "keep" && on ? "yes" : "no");
+      return [csvField(photo), d.status, flag(d.onSite), flag(d.i130), flag(d.onSite && d.highlight)].join(",");
+    });
   return [CSV_HEADER, ...rows].join("\n") + "\n";
 }
 
@@ -127,9 +132,9 @@ export async function readPhotoStatuses(): Promise<Record<string, PhotoDecision>
     const status = (JSON.parse(old) as { status?: Record<string, string> }).status ?? {};
     const out: Record<string, PhotoDecision> = {};
     for (const [url, s] of Object.entries(status)) {
-      if (s === "site") out[url] = { status: "keep", onSite: true };
-      else if (s === "bookmark") out[url] = { status: "keep", onSite: false };
-      else if (s === "hidden") out[url] = { status: "archive", onSite: false };
+      if (s === "site") out[url] = { status: "keep", onSite: true, highlight: false, i130: false };
+      else if (s === "bookmark") out[url] = { status: "keep", onSite: false, highlight: false, i130: false };
+      else if (s === "hidden") out[url] = { status: "archive", onSite: false, highlight: false, i130: false };
     }
     return out;
   } catch {

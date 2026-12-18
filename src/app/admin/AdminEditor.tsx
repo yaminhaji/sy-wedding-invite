@@ -809,6 +809,7 @@ export function AdminEditor({
           <p className="font-serif text-lg text-muted">
             Review and upload photos on the Photos screen. Swipe right to Keep, left to Archive, or down to Keep and
             show it on the website. Only kept photos marked &ldquo;On website&rdquo; appear on the Gallery page.
+            Mark photos for your I-130 petition with the I-130 button, and download any tab as a zip.
             Decisions save as you go, to a CSV (invite/photos.csv) you can download from your Blob storage.
           </p>
           <p className="font-serif text-lg text-muted">

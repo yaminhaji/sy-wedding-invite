@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoDecision } from "@/config/invite";
 import { addGalleryPhotos, savePhotoStatuses } from "../actions";
 import { UploadButton } from "../PhotoUpload";
-import { ARCHIVE, GlobeIcon, KEEP, KEEP_ON_SITE } from "./decisions";
+import { apply, GlobeIcon, I130Icon } from "./decisions";
+import { useDownloadAll } from "./downloadAll";
 import { SwipeReview } from "./SwipeReview";
 
-type Filter = "review" | "keep" | "site" | "archive" | "all";
+type Filter = "review" | "keep" | "site" | "highlight" | "i130" | "archive" | "all";
 type Decisions = Record<string, PhotoDecision>;
 
 
@@ -16,6 +17,8 @@ const FILTERS: { key: Filter; label: string; hint: string }[] = [
   { key: "review", label: "To review", hint: "No decision yet" },
   { key: "keep", label: "Keep", hint: "Your final picks" },
   { key: "site", label: "On website", hint: "Kept and shown on the Gallery page" },
+  { key: "highlight", label: "Highlights", hint: "Featured at the top of the Gallery page" },
+  { key: "i130", label: "I-130", hint: "Kept and marked as evidence for the I-130 petition" },
   { key: "archive", label: "Archive", hint: "Not kept" },
   { key: "all", label: "All", hint: "Every photo" },
 ];
@@ -28,6 +31,10 @@ function matches(filter: Filter, d: PhotoDecision | undefined) {
       return d?.status === "keep";
     case "site":
       return d?.status === "keep" && d.onSite;
+    case "highlight":
+      return d?.status === "keep" && d.onSite && d.highlight;
+    case "i130":
+      return d?.status === "keep" && d.i130;
     case "archive":
       return d?.status === "archive";
     default:
@@ -112,7 +119,7 @@ export function PhotoLibrary({
 
   /* ---------- lists & counts ---------- */
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { review: 0, keep: 0, site: 0, archive: 0, all: photos.length };
+    const c: Record<Filter, number> = { review: 0, keep: 0, site: 0, highlight: 0, i130: 0, archive: 0, all: photos.length };
     for (const p of photos) {
       const d = decisions[p];
       if (!d) c.review++;
@@ -120,6 +127,8 @@ export function PhotoLibrary({
       else {
         c.keep++;
         if (d.onSite) c.site++;
+        if (d.onSite && d.highlight) c.highlight++;
+        if (d.i130) c.i130++;
       }
     }
     return c;
@@ -127,6 +136,9 @@ export function PhotoLibrary({
 
   const visible = useMemo(() => photos.filter((p) => matches(filter, decisions[p])), [photos, decisions, filter]);
   const number = useMemo(() => new Map(photos.map((p, i) => [p, i + 1])), [photos]);
+
+  const download = useDownloadAll();
+  const filterLabel = FILTERS.find((f) => f.key === filter)?.label ?? "Photos";
 
   function openReview(start = 0) {
     if (visible.length) setViewer({ list: [...visible], start });
@@ -190,13 +202,48 @@ export function PhotoLibrary({
             </button>
           ))}
         </nav>
+
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 pb-3 text-sm">
+          {download.state.kind === "running" ? (
+            <>
+              <span className="tabular-nums text-[#333]">
+                Downloading {download.state.done} / {download.state.total}…
+              </span>
+              <span className="h-1.5 w-40 overflow-hidden rounded-full bg-black/10">
+                <span
+                  className="block h-full rounded-full bg-[#0b57d0] transition-[width]"
+                  style={{ width: `${(download.state.done / Math.max(1, download.state.total)) * 100}%` }}
+                />
+              </span>
+              <button type="button" onClick={download.cancel} className="rounded-full px-3 py-1 text-[#b3261e] hover:bg-black/5">
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={!visible.length}
+              onClick={() => void download.start(visible, filterLabel, number)}
+              className="flex items-center gap-1.5 rounded-full border border-black/20 bg-white px-4 py-1.5 font-medium text-[#0b57d0] hover:bg-[#f0f4fb] disabled:opacity-40"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Download all {visible.length} ({filterLabel})
+            </button>
+          )}
+          {download.state.kind === "done" && <span className="text-[#146c2e]">{download.state.message}</span>}
+          {download.state.kind === "error" && <span className="text-[#b3261e]">{download.state.message}</span>}
+        </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pt-5">
         <p className="mb-4 text-sm text-[#555]">
           <strong>Keep</strong> your favourites and <strong>Archive</strong> the rest. Only kept photos marked{" "}
           <strong>On website</strong> appear on the Gallery page
-          {galleryProtected ? " (password protected)" : " (open to everyone: set GALLERY_PASSWORD to protect it)"}.
+          {galleryProtected ? " (password protected)" : " (open to everyone: set GALLERY_PASSWORD to protect it)"}.{" "}
+          <strong>★ Highlights</strong> are featured at the top of the Gallery. Mark the photos for your I-130 petition
+          with <strong>I-130</strong>.
         </p>
 
         {visible.length ? (
@@ -205,6 +252,8 @@ export function PhotoLibrary({
               const d = decisions[src];
               const kept = d?.status === "keep";
               const onSite = kept && d.onSite;
+              const i130 = kept && d.i130;
+              const highlight = onSite && d.highlight;
               return (
                 <li key={src} className="group overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm">
                   <button
@@ -234,20 +283,26 @@ export function PhotoLibrary({
                         </span>
                         {onSite && (
                           <span className="flex items-center gap-1 rounded-full bg-[#0b57d0] px-2 py-0.5 text-xs font-medium text-white shadow">
-                            <GlobeIcon className="size-3" /> On website
+                            <GlobeIcon className="size-3" /> Website
                           </span>
+                        )}
+                        {highlight && (
+                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white shadow">★ Highlight</span>
+                        )}
+                        {i130 && (
+                          <span className="rounded-full bg-[#7c2d12] px-2 py-0.5 text-xs font-medium text-white shadow">I-130</span>
                         )}
                       </span>
                     )}
                   </button>
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5">
                     <span className="truncate text-sm text-[#333]">Photo {number.get(src)}</span>
-                    <span className="flex gap-1">
+                    <span className="flex gap-0.5">
                       <QuickButton
                         label="Archive"
                         active={d?.status === "archive"}
                         activeClass="bg-stone-600 text-white"
-                        onClick={() => decide(src, d?.status === "archive" ? null : ARCHIVE)}
+                        onClick={() => decide(src, d?.status === "archive" ? null : apply(d, "archive"))}
                       >
                         ✕
                       </QuickButton>
@@ -255,7 +310,7 @@ export function PhotoLibrary({
                         label="Keep"
                         active={kept}
                         activeClass="bg-emerald-600 text-white"
-                        onClick={() => decide(src, kept ? null : KEEP)}
+                        onClick={() => decide(src, kept ? null : apply(d, "keep"))}
                       >
                         ♥
                       </QuickButton>
@@ -263,9 +318,25 @@ export function PhotoLibrary({
                         label={onSite ? "Remove from website" : "Keep and show on website"}
                         active={onSite}
                         activeClass="bg-[#0b57d0] text-white"
-                        onClick={() => decide(src, onSite ? KEEP : KEEP_ON_SITE)}
+                        onClick={() => decide(src, apply(d, "toggleSite"))}
                       >
                         <GlobeIcon />
+                      </QuickButton>
+                      <QuickButton
+                        label={highlight ? "Remove from highlights" : "Highlight on the Gallery page"}
+                        active={highlight}
+                        activeClass="bg-amber-500 text-white"
+                        onClick={() => decide(src, apply(d, "toggleHighlight"))}
+                      >
+                        ★
+                      </QuickButton>
+                      <QuickButton
+                        label={i130 ? "Remove I-130 mark" : "Keep and mark for I-130"}
+                        active={i130}
+                        activeClass="bg-[#7c2d12] text-white"
+                        onClick={() => decide(src, apply(d, "toggleI130"))}
+                      >
+                        <I130Icon />
                       </QuickButton>
                     </span>
                   </div>
@@ -312,7 +383,7 @@ function QuickButton({
       aria-label={label}
       aria-pressed={active}
       onClick={onClick}
-      className={`flex size-7 items-center justify-center rounded-full text-sm transition-colors ${
+      className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm transition-colors ${
         active ? activeClass : "text-[#666] hover:bg-black/5"
       }`}
     >
