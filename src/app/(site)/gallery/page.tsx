@@ -58,28 +58,41 @@ async function GalleryContent() {
     );
   }
 
+  // Downloads are named like "Sana-Yamin-Photo-07.jpg".
+  const filePrefix = coupleTitle.replace(/&/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+  const pad = String(photos.length).length;
+
   return (
     <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-      {photos.map((src, i) => (
-        <a
-          key={src}
-          href={src}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="card mb-4 block break-inside-avoid p-2"
-          aria-label={`Open photo ${i + 1} full size`}
-        >
-          {/* width/height only set the placeholder shape; the photo keeps its own proportions once loaded */}
-          <Image
-            src={src}
-            alt={`${coupleTitle} photo ${i + 1}`}
-            width={1200}
-            height={800}
-            sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-            className="h-auto w-full"
-          />
-        </a>
-      ))}
+      {photos.map((src, i) => {
+        const name = `${filePrefix}-Photo-${String(i + 1).padStart(Math.max(2, pad), "0")}.jpg`;
+        return (
+          <figure key={src} className="card relative mb-4 break-inside-avoid p-2">
+            <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`Open photo ${i + 1} full size`}>
+              {/* width/height only set the placeholder shape; the photo keeps its own proportions once loaded */}
+              <Image
+                src={src}
+                alt={`${coupleTitle} photo ${i + 1}`}
+                width={1200}
+                height={800}
+                sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+                className="h-auto w-full"
+              />
+            </a>
+            <a
+              href={`${src}?download=1&name=${name}`}
+              download={name}
+              aria-label={`Download photo ${i + 1}`}
+              className="caps absolute bottom-4 right-4 inline-flex items-center gap-1.5 border border-gold bg-ivory/95 px-3 py-2 text-[0.7rem] font-semibold tracking-[0.14em] text-rosegold-deep shadow-md transition-colors hover:bg-rosegold hover:text-ivory"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Download
+            </a>
+          </figure>
+        );
+      })}
     </div>
   );
 }
